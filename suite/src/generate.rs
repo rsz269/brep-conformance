@@ -38,6 +38,7 @@ mod limits;
 mod matrix;
 mod pairs;
 mod parts;
+mod partway;
 mod paths;
 mod plane;
 mod posts;
@@ -1960,6 +1961,19 @@ pub const FEATURE_FAMILIES: &[FeatureFamily] = &[
         count: 8,
         draw: lens_tips::tip_edges_alone,
     },
+    // A planar face moved into a hole, and one moved along the curved face beside it.
+    FeatureFamily {
+        name: "move-a-face-into-a-hole",
+        version: 1,
+        count: 6,
+        draw: partway::move_a_face_into_a_hole,
+    },
+    FeatureFamily {
+        name: "move-a-flat-on-a-curved-neighbour",
+        version: 1,
+        count: 8,
+        draw: partway::move_a_flat_on_a_curved_neighbour,
+    },
 ];
 
 /// SplitMix64 (G. L. Steele, D. Lea and C. H. Flood, "Fast splittable pseudorandom number
@@ -3814,6 +3828,37 @@ pub const FAMILIES: &[Family] = &[
         version: 1,
         count: 4,
         draw: crowned_bar::crowned_bar_wider,
+    },
+    // Operations that reach partway into a hole, round an inside corner, or onto a round or a bore.
+    Family {
+        name: "shell-round-an-inside-corner",
+        version: 1,
+        count: 6,
+        draw: partway::shell_round_an_inside_corner,
+    },
+    Family {
+        name: "fillet-across-part-of-a-holes-mouth",
+        version: 1,
+        count: 6,
+        draw: |r| partway::across_part_of_a_holes_mouth(r, true),
+    },
+    Family {
+        name: "chamfer-across-part-of-a-holes-mouth",
+        version: 1,
+        count: 6,
+        draw: |r| partway::across_part_of_a_holes_mouth(r, false),
+    },
+    Family {
+        name: "post-in-a-corner-round",
+        version: 1,
+        count: 6,
+        draw: partway::post_in_a_corner_round,
+    },
+    Family {
+        name: "bore-cut-again",
+        version: 1,
+        count: 6,
+        draw: partway::bore_cut_again,
     },
 ];
 
@@ -10022,13 +10067,13 @@ mod tests {
     fn the_default_seed_draws_the_same_ids_on_every_platform() {
         let ids: Vec<String> = cases(1).into_iter().map(|c| c.id).collect();
         let got = format!("{:016x}", fnv(&ids.join("\n")));
-        if got != "de3482d7dfc36f42" {
+        if got != "f4c6ecfb1ba13e28" {
             // Every id, so a run elsewhere can be compared with this one case by case.
             for id in &ids {
                 eprintln!("id {id}");
             }
         }
-        assert_eq!(got, "de3482d7dfc36f42");
+        assert_eq!(got, "f4c6ecfb1ba13e28");
     }
 
     #[test]

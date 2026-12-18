@@ -730,7 +730,7 @@ pub(super) fn inside_corner_of_a_notch(r: &mut Rng) -> Drawn {
 /// A 40 × 30 × 20 box's top edge along x at y = 0, filleted by `r` or chamfered by `d`: the box
 /// less the quarter-square-less-quarter-disc, or the triangle, along the edge, with the volume
 /// and area that leaves.
-fn top_edge_taken(act: Act, size: f64) -> (Shape, f64, f64) {
+pub(super) fn top_edge_taken(act: Act, size: f64) -> (Shape, f64, f64) {
     let (l, w, h) = (40.0, 30.0, 20.0);
     let full = 2.0 * (l * w + l * h + w * h);
     if act == Act::Chamfer {
