@@ -143,6 +143,10 @@ pub struct Exact {
     /// Steps applied in turn to `a`, built as given, whose result must be `b`: a chain of
     /// operations, or a part built step by step.
     pub chain: Option<Vec<Step>>,
+    /// For a single blend, repeat on the original solid naming the same edge here.
+    pub other_pick: Option<Vec3>,
+    /// Additional B15 points bracketing a blend too thin for uniform sampling.
+    pub blend_samples: Vec<Vec3>,
     /// The case combines `a` with itself: `b` is `a` again.
     pub itself: bool,
     /// The loft's sections leave one answer, and it is `b`.
@@ -2759,9 +2763,15 @@ pub const FAMILIES: &[Family] = &[
     },
     Family {
         name: "fillet-convexity-flips-along-an-edge",
-        version: 2,
+        version: 3,
         count: 4,
-        draw: flip::convexity_flips_along_an_edge,
+        draw: |r| flip::convexity_flips_along_an_edge(r, true),
+    },
+    Family {
+        name: "chamfer-convexity-flips-along-an-edge",
+        version: 1,
+        count: 4,
+        draw: |r| flip::convexity_flips_along_an_edge(r, false),
     },
     Family {
         name: "fillet-post-foot-on-a-ball",
@@ -3909,6 +3919,7 @@ pub fn cases(seed: u64) -> Vec<Case> {
                 exact.curvature.as_ref().map(|x| format!("{x:?}")),
                 exact.drawing.as_ref().map(|x| format!("{x:?}")),
                 exact.chain.as_ref().map(|x| format!("{x:?}")),
+                exact.other_pick.map(|p| format!("{p:?}")),
             ];
             for h in held.into_iter().flatten() {
                 key = format!("{key}|{:016x}", fnv(&rounded_floats(&h)));
@@ -10067,13 +10078,13 @@ mod tests {
     fn the_default_seed_draws_the_same_ids_on_every_platform() {
         let ids: Vec<String> = cases(1).into_iter().map(|c| c.id).collect();
         let got = format!("{:016x}", fnv(&ids.join("\n")));
-        if got != "f4c6ecfb1ba13e28" {
+        if got != "b055474613e3e935" {
             // Every id, so a run elsewhere can be compared with this one case by case.
             for id in &ids {
                 eprintln!("id {id}");
             }
         }
-        assert_eq!(got, "f4c6ecfb1ba13e28");
+        assert_eq!(got, "b055474613e3e935");
     }
 
     #[test]

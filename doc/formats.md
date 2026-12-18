@@ -302,7 +302,9 @@ outside the view's subject. It is the kernel's difference of the two, less each 
 whose middle the kernel [classifies](api.md#classify) as on the subject's boundary. Subjects are
 drawn first and ghosts last. An operand's ghost behind a union of that operand is empty, so it is
 not cut. Each solid is drawn with [`display`](api.md#display) within `DRAWN` (5e-4) of its diagonal,
-and each STEP file is written with [`write_step`](api.md#write_step).
+and each STEP file is written with [`write_step`](api.md#write_step). For the result of
+`fillets/convexity-flips-along-an-edge`, the display tolerance is also capped at 0.001 mm so
+the shallow arcs show as curves.
 
 The GLB holds one scene per view, named as the view. A scene's `extras` carry the view's `note`, the
 line saying what it shows, and, where the view draws solids in the second tone, `alt`, what that

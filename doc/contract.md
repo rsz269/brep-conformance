@@ -257,6 +257,11 @@ largest size across. In a chain, the solid before its blends is the base with th
 joins; a chain that moves or mirrors the solid is not asked again. Each of the two sets allows one
 point placed differently.
 
+Where an edge changes convexity along its length, the suite blends the original solid twice,
+once picking the edge on each side of the change. Both results must match the same exact solid.
+B15 also checks points bracketing the blend on both halves, including near the flush point where
+the ordinary samples can miss it. This set too allows one point placed differently.
+
 Every clause that asks the kernel where sample points lie treats the kernel's classifier the same
 way. If a kernel offers no `classify`, or refuses the call as `unsupported`, the suite does not ask,
 and the check is left out. If a kernel offers `classify` but gives no answer for a solid, it fails

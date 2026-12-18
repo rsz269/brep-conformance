@@ -346,6 +346,13 @@ pub(super) fn export_case<K: Kernel<Solid: Clone + 'static>>(
                 } else {
                     tolerance(r)
                 };
+                // Resolve the shallow arcs on both sides of the flush point.
+                // This affects only the exported result, never the graded mesh.
+                let tol = if own && c.family == "fillet-convexity-flips-along-an-edge" {
+                    tol.min(0.001)
+                } else {
+                    tol
+                };
                 let d = attempt(|| k.display(&made, tol)).or_else(|e| {
                     skipped.push(format!("{what}: display at {tol:.2e} {}", written(e)));
                     attempt(|| k.display(&made, tol / 2.0))

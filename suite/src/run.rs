@@ -3322,6 +3322,7 @@ fn run_chain<K: Kernel<Solid: Clone + 'static>>(
         }
     };
     ops.push(json!({"op": "base", "outcome": "done", "ms": t.elapsed().as_secs_f64() * 1e3}));
+    let mut original = c.exact.other_pick.map(|point| (s.clone(), point));
     for (i, st) in steps.iter().enumerate() {
         let name = format!(
             "{} {}",
@@ -3383,16 +3384,61 @@ fn run_chain<K: Kernel<Solid: Clone + 'static>>(
             }
         }
     }
-    let g = match attempt(|| Ok(got(k, &s))) {
-        Ok(g) => g,
-        Err(e) => {
-            ops.push(
-                json!({"op": "measure", "outcome": e.outcome().word(), "ms": 0.0,
-                            "error": e.message()}),
-            );
-            return finish(c, e.outcome(), ops, vec![]);
+    let mut checks = Vec::new();
+    loop {
+        match chain_checks(k, c, steps, &s) {
+            Ok(mut more) => {
+                if !checks.is_empty() {
+                    for check in &mut more {
+                        check["detail"] = json!(format!(
+                            "second pick: {}",
+                            check["detail"].as_str().unwrap_or_default()
+                        ));
+                    }
+                }
+                checks.extend(more);
+            }
+            Err(e) => {
+                ops.push(json!({"op": "measure", "outcome": e.outcome().word(), "ms": 0.0, "error": e.message()}));
+                return finish(c, e.outcome(), ops, checks);
+            }
         }
-    };
+        // Repeat from the original solid, keeping the first result for export.
+        let Some((base, point)) = original.take() else {
+            break;
+        };
+        let [crate::generate::Step::Act(f)] = steps else {
+            unreachable!("an alternate pick names a single blend")
+        };
+        let mut other = f.clone();
+        other.points = vec![point];
+        let name = format!("{} at second pick", f.act.word());
+        let t = Instant::now();
+        let result = attempt(|| act(k, &base, &other));
+        let ms = t.elapsed().as_secs_f64() * 1e3;
+        match result {
+            Ok(next) => {
+                ops.push(json!({"op": name, "outcome": "done", "ms": ms}));
+                s = next;
+            }
+            Err(e) => {
+                ops.push(json!({"op": name, "outcome": e.outcome().word(), "ms": ms, "error": e.message()}));
+                return finish(c, e.outcome(), ops, checks);
+            }
+        }
+    }
+    let mut v = finish(c, Outcome::Pass, ops, checks);
+    v["steps"] = json!(steps.len());
+    v
+}
+
+fn chain_checks<K: Kernel>(
+    k: &mut K,
+    c: &Case,
+    steps: &[crate::generate::Step],
+    s: &K::Solid,
+) -> Result<Vec<Value>, Ran> {
+    let g = attempt(|| Ok(got(k, s)))?;
     let mut checks = vec![record("B1", valid(&g.issues), g.issues.join("; "))];
     if let Some(v) = c.exact.result_volume {
         let area = c.exact.result_area.unwrap_or(g.area);
@@ -3408,7 +3454,7 @@ fn run_chain<K: Kernel<Solid: Clone + 'static>>(
     }
     if let Some(bx) = want_bounds(c) {
         let pts = oracle::samples(bx, SAMPLES);
-        match placed(k, &s, &pts) {
+        match placed(k, s, &pts) {
             Some(Ok(placed)) => {
                 let holds = |q: Vec3| want_holds(c, q);
                 let truth: Vec<bool> = pts.iter().map(|&q| holds(q)).collect();
@@ -3429,8 +3475,15 @@ fn run_chain<K: Kernel<Solid: Clone + 'static>>(
         if let Some((sharp, r)) = chain_sharp(c, steps) {
             let holds = |q: Vec3| want_holds(c, q);
             let near = blend_points(&sharp, r, bx, &holds);
-            if let Some((ok, note)) = b15_near(k, &s, &near, &holds) {
+            if let Some((ok, note)) = b15_near(k, s, &near, &holds) {
                 checks.push(record("B15", ok, note));
+            }
+            if let Some((ok, note)) = b15_near(k, s, &c.exact.blend_samples, &holds) {
+                checks.push(record(
+                    "B15",
+                    ok,
+                    format!("bracketing the transition: {note}"),
+                ));
             }
         }
     }
@@ -3439,10 +3492,10 @@ fn run_chain<K: Kernel<Solid: Clone + 'static>>(
     // on the chain's result; their `op` is not read. A kernel without the query, or one that has
     // not built it for these points, leaves the check out.
     if let Some(n) = &c.exact.normals
-        && !unsupported.iter().any(|u| u == "normal")
+        && !lacks(k).iter().any(|u| u == "normal")
     {
         let pts: Vec<Vec3> = n.points.iter().map(|x| x.0).collect();
-        match attempt(|| k.normal(&s, &pts)) {
+        match attempt(|| k.normal(s, &pts)) {
             Ok(got) => {
                 let (ok, off) = normals_judged(&got, &n.points);
                 checks.push(record(
@@ -3460,9 +3513,7 @@ fn run_chain<K: Kernel<Solid: Clone + 'static>>(
             Err(e) => checks.push(record("B31", false, e.message().to_string())),
         }
     }
-    let mut v = finish(c, Outcome::Pass, ops, checks);
-    v["steps"] = json!(steps.len());
-    v
+    Ok(checks)
 }
 
 /// The diagonal of the box round a shape, the length its tolerances scale with.
@@ -6977,6 +7028,40 @@ mod tests {
         fn fillet(&mut self, _s: &Shape, _edges: &[Vec3], _radius: f64) -> Result<Shape, Refusal> {
             Ok(self.shape.clone())
         }
+    }
+
+    /// Even with the right measures, leaving the edge sharp misses the
+    /// samples on both sides of the change of convexity, for each pick.
+    #[test]
+    fn both_edge_picks_are_checked_across_the_change_of_convexity() {
+        let c = cases(1)
+            .into_iter()
+            .find(|c| c.family == "fillet-convexity-flips-along-an-edge")
+            .unwrap();
+        let mut kernel = Gives {
+            shape: c.a.clone(),
+            volume: c.exact.result_volume.unwrap(),
+            area: c.exact.result_area.unwrap(),
+        };
+        let result = run_case(&mut kernel, &c, None);
+        let checks = shape_checks(&result);
+        assert_eq!(
+            checks
+                .iter()
+                .filter(|(clause, ok, _)| clause == "B14" && *ok)
+                .count(),
+            2
+        );
+        assert_eq!(
+            checks
+                .iter()
+                .filter(|(clause, ok, detail)| clause == "B15"
+                    && !ok
+                    && detail.contains("bracketing the transition"))
+                .count(),
+            2
+        );
+        assert_eq!(result["outcome"], "fail");
     }
 
     /// The plate filleted a millionth under half its thickness, the farthest inside the band.

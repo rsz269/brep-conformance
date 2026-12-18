@@ -555,6 +555,7 @@ pub fn views(c: &Case) -> Value {
                 Step::Act(f) => f.points.clone(),
                 _ => Vec::new(),
             })
+            .chain(c.exact.other_pick)
             .collect();
         extra["points"] = json!(pts);
         if c.test.starts_with("parts/") {
@@ -568,7 +569,11 @@ pub fn views(c: &Case) -> Value {
             vec![
                 kept(noted(
                     "after",
-                    "The result of every step made, the starting solid faint behind it; dots mark the edges or faces the steps name.",
+                    if c.exact.other_pick.is_some() {
+                        "Each dot picks the same edge in a separate call on the starting solid. Both must give the same blend; the first result is shown."
+                    } else {
+                        "The result of every step made, the starting solid faint behind it; dots mark the edges or faces the steps name."
+                    },
                     vec![solid("main", b, None), ghost_outside(a, b)],
                 )),
                 view("before", vec![solid("main", a, None)]),

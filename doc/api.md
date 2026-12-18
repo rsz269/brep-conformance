@@ -1002,7 +1002,11 @@ line leaves its face along only part of the edge may be refused, or cut as if th
 the faces are planes, the cut is the plane through those two lines. About a circular edge of a solid
 of revolution, the cut is the cone through the two circles. Elsewhere the cut is ruled: in each
 plane square to the edge, it is the straight line between the two points where that plane meets the
-two lines. Where the edge ends, the cut runs on and is cut by the face at its end, as a fillet is at
+two lines. Where the convexity changes along a single edge, the chamfer carries on through the
+point where the faces meet flush. Its setbacks remain unchanged. It removes material on the convex
+side and adds material on the concave side.
+
+Where the edge ends, the cut runs on and is cut by the face at its end, as a fillet is at
 one named edge. Where two named edges of one convexity meet at a vertex across an unnamed sharp
 edge, of either convexity, the two cuts run on and are trimmed against each other, the sharp edge
 carrying on between them (`corner_other` and `corner_same`, default `miter`). So that the cut does
