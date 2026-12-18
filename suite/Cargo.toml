@@ -1,6 +1,6 @@
 [package]
 name = "brep-conformance"
-version = "3.0.2"
+version = "3.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 description = "A kernel-neutral conformance suite for B-rep operations: cases, oracles, runner"

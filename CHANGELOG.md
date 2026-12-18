@@ -3,6 +3,52 @@
 Every release of the suite, newest first. [doc/versioning.md](doc/versioning.md) says what each
 number promises and what an entry records.
 
+## 3.1.0 (2026-12-17)
+
+The default seed draws 5,184 cases before NIST, up from 5,136. Totals differ from 3.0.2.
+Rerun the tests named below: in particular, a mitered corner that failed on 3.0.2 can now
+pass, and a swept corner that passed can now fail.
+
+### Scoring
+
+Contract 3.1.0. Where two fillets of one convexity meet across a sharp edge of the other,
+the default is a miter: the fillets run on and trim each other along a crease (#224). This
+affects nine tests under `fillets/`: `l-prism-convex-edges`, `after-a-union`,
+`sharp-chain-mixed-corners`, `pocket-rim-over-corner-rounds`, `two-calls-at-a-sharp-corner`,
+`slight-chain-kinks`, `spline-walls-at-a-sharp-corner`, `pocket-floor-loop` and `posts-on-a-ball`.
+The refusal cases for hole rims in a ball now draw radii past the winding limit.
+
+The rules for `offset_faces` and `move_faces` say how a moved face trims a face it reaches:
+moving an end into a hole opens a notch, and moving it past the hole removes the hole (#227).
+
+### Tests added
+
+- Seven tests add 44 cases where an operation reaches partway into an existing feature (#222):
+  `fillets/across-part-of-a-holes-mouth`, `chamfers/across-part-of-a-holes-mouth`,
+  `modify/move-a-face-into-a-hole`, `modify/move-a-flat-on-a-curved-neighbour`,
+  `modify/shell-round-an-inside-corner`, `booleans/coincident/post-in-a-corner-round` and
+  `booleans/coincident/bore-cut-again`.
+- `chamfers/convexity-flips-along-an-edge` adds four cases. The bevel keeps its setbacks as
+  it changes from removing material to adding it. `fillets/convexity-flips-along-an-edge`
+  now draws four different saddles instead of four picks on one saddle. Both tests pick the
+  edge separately on each side of the change and check both results against the same solid,
+  including points bracketing the blend near the change (#229).
+
+### Tests fixed
+
+- `fillets/analytic-pairs-off-axis`: the round on the blind cone in a bar reached beyond the
+  cone's floor. R0.3 keeps both the contacts and the sampled section on the supported side of
+  the floor, so a kernel need not extend the cone to build the round (#225).
+- `fillets/down-the-crease-of-two-earlier-rounds`: the wider concave cases subtracted the
+  rounded box from a block already missing the unrounded box. The Q4 and Q5 reference volumes
+  rise by 4,000 mm³ (#226).
+
+### Reporting
+
+The 16 unblended cases in `fillets/posts-on-a-ball` move to `booleans/overlap/post-on-a-ball`
+with the same ids and verdicts (#228). The fillet views for the change of convexity show both
+picks and draw the shallow arcs to a finer chord tolerance (#229).
+
 ## 3.0.2 (2026-12-13)
 
 Verdicts and scores on 3.0.1 stand, except on the two tests whose refusal the contract no longer

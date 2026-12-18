@@ -1,6 +1,6 @@
 # The contract
 
-This is version 3.0.2 of the contract: what a conforming kernel promises for its booleans,
+This is version 3.1.0 of the contract: what a conforming kernel promises for its booleans,
 constructions and queries. Each clause has an id, which the runner's checks cite.
 
 ## Tolerance
