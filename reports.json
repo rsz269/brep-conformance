@@ -534,6 +534,18 @@
           "seconds": 619
         }
       }
+    },
+    {
+      "run": "50406608115-1",
+      "suite": "3.1.0",
+      "scope": "named",
+      "reports": {
+        "springrep": {
+          "file": "springrep-d39fadf0171c31c5.json",
+          "complete": true,
+          "seconds": 609
+        }
+      }
     }
   ],
   "leaderboard": {
@@ -580,7 +592,9 @@
     },
     "3.1.0": {
       "run": "50229396722-1",
-      "kernels": {}
+      "kernels": {
+        "springrep": "50406608115-1"
+      }
     }
   }
 }
