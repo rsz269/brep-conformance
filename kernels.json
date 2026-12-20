@@ -61,21 +61,6 @@
       "reviewers": []
     },
     {
-      "kernel": "kentron",
-      "version": "0.24.1",
-      "license": "AGPL-3.0-or-later",
-      "source": "https://github.com/rsz269/kentron",
-      "maintained_by_suite": false,
-      "adapter": {
-        "repo": "https://github.com/rsz269/brep-conformance-kentron",
-        "commit": "1b3f44456efedcc0113a7618cd1ecb6aa0c607df",
-        "license": "MIT",
-        "build": ["cargo build --release --locked"],
-        "run": "{dir}/target/release/kentron-adapter"
-      },
-      "reviewers": ["rsz269"]
-    },
-    {
       "kernel": "next.BREP",
       "version": "0.40.0",
       "license": "LicenseRef-Autodrop3d",
